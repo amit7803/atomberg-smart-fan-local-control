@@ -1,0 +1,150 @@
+from flask import Flask, request, render_template_string
+import socket
+import json
+
+app = Flask(__name__)
+
+FAN_IP = "Enter your fan local ip here"
+PORT = 5600
+
+HTML = '''
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Atomberg Renesa Control</title>
+
+<style>
+body{
+    background:#0f172a;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+    padding:40px;
+}
+
+.card{
+    max-width:500px;
+    margin:auto;
+    background:#1e293b;
+    padding:25px;
+    border-radius:20px;
+}
+
+button{
+    padding:12px 20px;
+    margin:8px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.on{background:green;color:white;}
+.off{background:red;color:white;}
+
+input[type=range]{
+    width:100%;
+}
+</style>
+
+</head>
+<body>
+
+<div class="card">
+
+<h1>Atomberg Renesa</h1>
+
+<h3>Power</h3>
+
+<button class="on" onclick="sendCmd({'power':true})">
+ON
+</button>
+
+<button class="off" onclick="sendCmd({'power':false})">
+OFF
+</button>
+
+<h3>Speed</h3>
+
+<input type="range" min="1" max="6" value="3" id="speed">
+
+<p>
+Speed:
+<span id="speedText">3</span>
+</p>
+
+<button onclick="setSpeed()">
+Set Speed
+</button>
+
+<h3>LED</h3>
+
+<button onclick="sendCmd({'led':true})">
+LED ON
+</button>
+
+<button onclick="sendCmd({'led':false})">
+LED OFF
+</button>
+
+</div>
+
+<script>
+
+const slider = document.getElementById("speed");
+
+slider.oninput = function(){
+    document.getElementById("speedText").innerText =
+    this.value;
+}
+
+function setSpeed(){
+    sendCmd({
+        speed:parseInt(slider.value)
+    });
+}
+
+function sendCmd(cmd){
+
+    fetch('/cmd',{
+        method:'POST',
+        headers:{
+            'Content-Type':'application/json'
+        },
+        body:JSON.stringify(cmd)
+    })
+    .then(r=>r.json())
+    .then(data=>console.log(data));
+}
+</script>
+
+</body>
+</html>
+'''
+
+@app.route("/")
+def home():
+    return render_template_string(HTML)
+
+@app.route("/cmd", methods=["POST"])
+def cmd():
+
+    data = request.json
+
+    sock = socket.socket(
+        socket.AF_INET,
+        socket.SOCK_DGRAM
+    )
+
+    sock.sendto(
+        json.dumps(data).encode(),
+        (FAN_IP, PORT)
+    )
+
+    sock.close()
+
+    return {"status":"sent","command":data}
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
