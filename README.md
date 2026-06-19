@@ -110,7 +110,7 @@ http://<your-computer-ip>:5000
 Example beacon:
 
 ```text
-94a9904a7328_R1
+94dskjahn_R1
 ```
 
 ## Architecture
